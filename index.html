@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bingo changement de gaz</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;900&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: joyeux mais pro, un jeu d'équipe entre collègues du changement de gaz
+   IDEA: un carton de bingo imprimé, avec la flamme bleue du brûleur bien réglé
+   PICTURE: la grille elle-même côté joueur ; la définition en très grand côté animateur
+   COLOUR and TYPE: bleu nuit du réseau, bleu flamme, accent orange flamme ; Archivo + Inter
+   LAYOUT: joueur = une colonne mobile ; animateur = définition à gauche, outils à droite */
+:root{color-scheme:light dark;
+--bg:light-dark(#eef4fa,#0a1626);--ink:light-dark(#0b2340,#e8f0f8);--card:light-dark(#fff,#112540);
+--line:light-dark(#c9d8e8,#24405f);--blue:light-dark(#1559c9,#5d9bff);--deep:light-dark(#0b2a4a,#061120);
+--hot:#ff7a1a;--hotsoft:light-dark(#ffe6d2,#4a2a12);--mute:light-dark(#4d6683,#9fb4cb)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,.big{font-family:Archivo,Inter,sans-serif}
+button,input{font:inherit;font-size:16px}
+button{min-height:44px;border-radius:12px;border:2px solid var(--blue);background:var(--card);color:var(--blue);font-weight:600;padding:8px 16px;cursor:pointer}
+button.main{background:var(--hot);border-color:var(--hot);color:#2a1200}
+button.warn{border-color:var(--hot);color:var(--hot)}
+button:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid var(--hot);outline-offset:2px}
+input{min-height:44px;border:2px solid var(--line);border-radius:12px;padding:8px 12px;background:var(--card);color:var(--ink);width:100%}
+.top{background:var(--deep);color:#fff;padding:14px max(5vw,16px);display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.top h1{margin:0;font-size:22px;font-weight:900;letter-spacing:.01em;flex:1}
+.flame{width:30px;height:38px;flex:none}
+.top a{color:#bcd6ff;font-size:14px}
+.hide{display:none!important}
+.small{font-size:13px;color:var(--mute)}
+/* joueur */
+#joueur{max-width:620px;margin:0 auto;padding:16px max(3vw,10px) 40px}
+.meta{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin:4px 4px 12px;flex-wrap:wrap}
+.num{font-family:Archivo,sans-serif;font-weight:900;font-size:28px;color:var(--blue)}
+.carton{background:var(--card);border:3px solid var(--deep);border-radius:18px;padding:8px;box-shadow:0 10px 0 -4px var(--line)}
+.head{display:grid;gap:6px;margin-bottom:6px}
+.head span{text-align:center;font:900 clamp(20px,6vw,30px)/1 Archivo,sans-serif;color:var(--hot)}
+.grid{display:grid;gap:6px}
+.cell{aspect-ratio:1;border:2px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);
+ padding:4px;font:600 clamp(11px,2.9vw,15px)/1.15 Inter,sans-serif;hyphens:auto;overflow-wrap:anywhere;position:relative;min-height:0}
+.cell.on{background:var(--blue);border-color:var(--blue);color:#fff}
+.cell.on::after{content:"";position:absolute;inset:14%;border:3px solid rgba(255,255,255,.55);border-radius:50%}
+.cell.free{background:var(--hotsoft);border-color:var(--hot);color:var(--ink);cursor:default}
+.banner{margin:16px 0;padding:14px 16px;border-radius:14px;background:var(--card);border:2px solid var(--line);font-weight:600;text-align:center}
+.banner.win{background:var(--hot);border-color:var(--hot);color:#2a1200;font-size:20px;animation:pop .6s ease 2}
+@keyframes pop{50%{transform:scale(1.04)}}
+@media (prefers-reduced-motion:reduce){.banner.win{animation:none}}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+/* animateur */
+#animateur{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);gap:20px;padding:20px max(4vw,16px) 40px;max-width:1400px;margin:0 auto}
+@media(max-width:900px){#animateur{grid-template-columns:minmax(0,1fr)}}
+.stage{background:var(--deep);color:#fff;border-radius:22px;padding:clamp(20px,4vw,48px);min-height:360px;display:flex;flex-direction:column;gap:18px}
+.stage .count{font:700 18px Archivo,sans-serif;color:#9cc2ff}
+.stage .def{font:700 clamp(26px,3.6vw,52px)/1.15 Archivo,sans-serif;text-wrap:balance;flex:1}
+.stage .ans{font:900 clamp(24px,3vw,40px) Archivo,sans-serif;color:var(--hot)}
+.stage button{border-color:#fff;background:transparent;color:#fff}
+.stage button.main{background:var(--hot);border-color:var(--hot);color:#2a1200;font-size:20px;padding:12px 26px}
+.panel{background:var(--card);border:2px solid var(--line);border-radius:18px;padding:18px;margin-bottom:16px}
+.panel h2{margin:0 0 10px;font-size:20px}
+#hist{margin:0;padding-left:2.2em;display:grid;gap:8px}
+#hist li{padding-bottom:8px;border-bottom:1px solid var(--line)}
+#hist b{color:var(--blue)}
+#qr{margin-top:12px;display:flex;justify-content:center}
+#qr img,#qr canvas{background:#fff;padding:10px;border-radius:12px}
+.mini{display:grid;gap:4px;margin-top:12px}
+.mini div{aspect-ratio:1;border:1px solid var(--line);border-radius:6px;font-size:11px;line-height:1.1;padding:3px;overflow-wrap:anywhere;hyphens:auto;display:flex;align-items:center;justify-content:center;text-align:center}
+.mini .d{background:var(--blue);color:#fff;border-color:var(--blue)}
+.mini .f{background:var(--hotsoft)}
+.verdict{margin-top:10px;font-weight:700}
+</style>
+</head>
+<body>
+<header class="top">
+  <svg class="flame" viewBox="0 0 30 38" aria-hidden="true"><path d="M15 2C18 10 27 14 27 24a12 12 0 0 1-24 0C3 17 9 14 10 7c3 4 4 7 5 10 1-5 1-10 0-15z" fill="#3d8bff"/><path d="M15 16c2 4 6 6 6 11a6 6 0 0 1-12 0c0-4 3-6 4-9 1 2 1 3 2 4 0-2 0-4 0-6z" fill="#bfe0ff"/></svg>
+  <h1>Bingo du changement de gaz</h1>
+  <a id="switch" href="#animateur">Espace animateur</a>
+</header>
+
+<main id="joueur">
+  <div class="meta"><span>Votre grille <span class="num" id="pnum"></span></span><span class="small">Touchez le mot qui correspond à la définition lue</span></div>
+  <div class="carton"><div class="head" id="phead"></div><div class="grid" id="pgrid"></div></div>
+  <div class="banner" id="pban" role="status"></div>
+  <div class="row"><button id="pnew" class="warn">Nouvelle grille</button><span class="small">Votre grille est gardée si vous rechargez la page.</span></div>
+</main>
+
+<main id="animateur" class="hide">
+  <section>
+    <div class="stage">
+      <div class="count" id="acount"></div>
+      <div class="def" id="adef"></div>
+      <div class="ans hide" id="aans"></div>
+      <div class="row">
+        <button class="main" id="adraw">Tirer une définition</button>
+        <button id="areveal">Afficher le mot</button>
+        <button id="aundo">Annuler le dernier tirage</button>
+      </div>
+    </div>
+    <div class="panel" style="margin-top:20px">
+      <div class="row" style="justify-content:space-between"><h2>Définitions déjà tirées</h2>
+        <label class="small"><input type="checkbox" id="ashow" style="width:auto;min-height:0"> Montrer les mots</label></div>
+      <ol id="hist" reversed></ol>
+      <p class="small" id="hempty">Aucun tirage pour l'instant.</p>
+    </div>
+  </section>
+  <aside>
+    <div class="panel">
+      <h2>Inviter les joueurs</h2>
+      <p class="small">Collez le lien de partage de cette page, puis projetez le QR code.</p>
+      <input id="alink" placeholder="https://claude.ai/…" inputmode="url">
+      <div class="row" style="margin-top:10px"><button id="aqr">Générer le QR code</button></div>
+      <div id="qr"></div>
+    </div>
+    <div class="panel">
+      <h2>Vérifier un bingo</h2>
+      <p class="small">Saisissez le numéro de grille annoncé par le joueur.</p>
+      <div class="row"><input id="vnum" inputmode="numeric" placeholder="ex. 4821" style="flex:1"><button id="vgo">Vérifier</button></div>
+      <div class="verdict" id="vres"></div>
+      <div class="mini" id="vgrid"></div>
+    </div>
+    <div class="panel">
+      <h2>Partie</h2>
+      <p class="small" id="ainfo"></p>
+      <button class="warn" id="areset">Recommencer une partie</button>
+    </div>
+  </aside>
+</main>
+
+<script>
+{
+// Liste proposée — à valider ou remplacer par la vôtre
+const W=[
+["Gaz B","Gaz naturel à bas pouvoir calorifique, historiquement distribué dans le Nord de la France."],
+["Gaz H","Gaz naturel à haut pouvoir calorifique, distribué dans la majeure partie de la France."],
+["Groningue","Gisement néerlandais d'où provenait le gaz B, dont l'exploitation s'arrête."],
+["Changement de gaz","Programme qui convertit le réseau et les appareils du gaz B vers le gaz H."],
+["Pouvoir calorifique","Quantité d'énergie libérée par la combustion d'un volume de gaz."],
+["Indice de Wobbe","Grandeur qui indique si deux gaz sont interchangeables sur un même brûleur."],
+["Détendeur","Appareil qui abaisse la pression du gaz avant son utilisation."],
+["Compteur","Appareil qui mesure le volume de gaz consommé par un client."],
+["Gazpar","Nom du compteur communicant de GRDF."],
+["Brûleur","Partie de l'appareil où le gaz se mélange à l'air et brûle."],
+["Injecteur","Petite pièce calibrée qui dose le débit de gaz arrivant au brûleur."],
+["Réglage","Intervention qui adapte un appareil existant au nouveau gaz."],
+["Inventaire","Visite préalable qui recense les appareils à gaz d'un logement."],
+["Bascule","Moment où un secteur passe effectivement d'un gaz à l'autre."],
+["Secteur","Zone géographique convertie au nouveau gaz en même temps."],
+["Professionnel du gaz","Entreprise qualifiée qui intervient sur les installations intérieures des clients."],
+["Chaudière","Appareil qui produit le chauffage et souvent l'eau chaude du logement."],
+["Chauffe-eau","Appareil qui produit uniquement de l'eau chaude sanitaire."],
+["Cuisinière","Appareil de cuisson avec des plaques et souvent un four."],
+["Convecteur","Radiateur à gaz indépendant installé dans une pièce."],
+["Veilleuse","Petite flamme permanente qui sert à allumer le brûleur principal."],
+["Thermocouple","Sécurité qui coupe l'arrivée de gaz si la flamme s'éteint."],
+["Monoxyde de carbone","Gaz invisible, inodore et toxique produit par une mauvaise combustion."],
+["Odorisation","Ajout d'une odeur au gaz pour pouvoir détecter les fuites."],
+["Combustion","Réaction entre le gaz et l'oxygène de l'air qui produit chaleur et flamme."],
+["Flamme bleue","Signe visuel d'une combustion correcte."],
+["Ventilation","Renouvellement d'air indispensable dans une pièce où fonctionne un appareil à gaz."],
+["Conduit de fumée","Canalisation qui évacue les produits de combustion vers l'extérieur."],
+["Robinet de coupure","Organe qui permet de fermer l'arrivée de gaz à un appareil ou au logement."],
+["Biométhane","Gaz renouvelable issu de la fermentation de déchets, injecté dans le réseau."],
+["Méthane","Principal composant du gaz naturel."],
+["Millibar","Unité utilisée pour exprimer la pression du gaz chez le client."],
+["Réseau de distribution","Ensemble des canalisations qui amènent le gaz jusqu'aux clients."],
+["Branchement","Canalisation qui relie la conduite de la rue au compteur du client."],
+["Rendez-vous","Créneau convenu avec le client pour l'intervention à domicile."],
+["Avis de passage","Document qui prévient le client de la date de l'intervention."],
+["Appareil non adaptable","Appareil qui ne peut pas être réglé pour le gaz H et doit être remplacé."],
+["Aide financière","Soutien versé pour remplacer un appareil non adaptable."],
+["Fuite","Échappement de gaz qui impose d'aérer et de ne rien allumer."],
+["Urgence sécurité gaz","Numéro gratuit à appeler en cas d'odeur de gaz : 0 800 47 33 33."],
+["GRDF","Principal gestionnaire du réseau de distribution de gaz naturel en France."],
+["Contrôle","Vérification, après intervention, que l'appareil fonctionne bien avec le nouveau gaz."]
+];
+const N=W.length, S=N>=40?5:N>=28?4:3, FREE=S===5, MID=Math.floor(S*S/2), K=S*S-(FREE?1:0);
+const LET={5:"BINGO",4:"GAZ!",3:"GAZ"}[S];
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const st={get(k,d){try{const v=localStorage.getItem("bingoCDG1-"+k);return v?JSON.parse(v):d}catch(e){return d}},
+          set(k,v){try{localStorage.setItem("bingoCDG1-"+k,JSON.stringify(v))}catch(e){}}};
+function rng(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function cardOf(n){const r=rng(n*7919+13),idx=[...Array(N).keys()];
+  for(let i=N-1;i>0;i--){const j=Math.floor(r()*(i+1));[idx[i],idx[j]]=[idx[j],idx[i]]}
+  const out=[];let p=0;for(let i=0;i<S*S;i++)out.push(FREE&&i===MID?-1:idx[p++]);return out}
+const LINES=(()=>{const L=[];for(let i=0;i<S;i++){L.push([...Array(S)].map((_,j)=>i*S+j));L.push([...Array(S)].map((_,j)=>j*S+i))}
+  L.push([...Array(S)].map((_,j)=>j*S+j));L.push([...Array(S)].map((_,j)=>j*S+S-1-j));return L})();
+const countLines=ok=>LINES.filter(l=>l.every(ok)).length;
+function confirmBtn(btn,label,fn){let armed=false,t;btn.addEventListener("click",()=>{
+  if(armed){clearTimeout(t);armed=false;btn.textContent=label;fn();return}
+  armed=true;btn.textContent="Confirmer ?";t=setTimeout(()=>{armed=false;btn.textContent=label},3000)})}
+const cols=`repeat(${S},minmax(0,1fr))`;
+
+/* ---------- joueur ---------- */
+let me=st.get("p",null);
+const newMe=()=>({n:1000+Math.floor(Math.random()*9000),m:[]});
+if(!me||!me.n)me=newMe();
+function drawPlayer(){
+  const cells=cardOf(me.n),on=new Set(me.m);
+  $("pnum").textContent="n° "+me.n;
+  $("phead").style.gridTemplateColumns=cols;$("pgrid").style.gridTemplateColumns=cols;
+  $("phead").innerHTML=[...LET].map(c=>`<span>${c}</span>`).join("");
+  $("pgrid").innerHTML=cells.map((w,i)=>w<0?`<button class="cell free" disabled aria-label="Case libre">★<br>Libre</button>`:
+    `<button class="cell${on.has(i)?" on":""}" data-i="${i}" aria-pressed="${on.has(i)}">${esc(W[w][0])}</button>`).join("");
+  const k=countLines(i=>cells[i]<0||on.has(i)),full=on.size===K,b=$("pban");
+  b.className="banner"+(k?" win":"");
+  b.textContent=full?`CARTON PLEIN ! Levez la main : grille n° ${me.n}`:k?`BINGO ! ${k>1?k+" lignes":"Une ligne"} — levez la main et annoncez la grille n° ${me.n}`:
+    `${on.size} mot${on.size>1?"s":""} coché${on.size>1?"s":""} sur ${K}. Complétez une ligne, une colonne ou une diagonale.`;
+  st.set("p",me)}
+$("pgrid").addEventListener("click",e=>{const c=e.target.closest(".cell[data-i]");if(!c)return;
+  const i=+c.dataset.i,p=me.m.indexOf(i);p<0?me.m.push(i):me.m.splice(p,1);drawPlayer()});
+confirmBtn($("pnew"),"Nouvelle grille",()=>{me=newMe();drawPlayer()});
+
+/* ---------- animateur ---------- */
+let A=st.get("a",{order:[],show:false,link:""});let revealed=false;
+function drawAnim(){
+  const o=A.order,cur=o[o.length-1];
+  $("acount").textContent=o.length?`Définition ${o.length} sur ${N}`:`${N} définitions prêtes`;
+  $("adef").textContent=cur===undefined?"Appuyez sur « Tirer une définition » pour commencer.":W[cur][1];
+  $("aans").textContent=cur===undefined?"":W[cur][0];
+  $("aans").classList.toggle("hide",!revealed||cur===undefined);
+  $("areveal").textContent=revealed?"Masquer le mot":"Afficher le mot";
+  $("adraw").disabled=o.length>=N;if(o.length>=N)$("adraw").textContent="Toutes les définitions sont tirées";
+  $("hist").innerHTML=o.slice(0,-1).map((w,i)=>`<li value="${i+1}">${esc(W[w][1])}${A.show?` — <b>${esc(W[w][0])}</b>`:""}</li>`).reverse().join("");
+  $("hempty").classList.toggle("hide",o.length>1);
+  $("ashow").checked=A.show;
+  $("ainfo").textContent=`${N} mots · grilles ${S}×${S}${FREE?" avec case libre":""} · ${K} mots par grille.`;
+  st.set("a",A)}
+$("adraw").addEventListener("click",()=>{const left=[...Array(N).keys()].filter(i=>!A.order.includes(i));
+  if(!left.length)return;A.order.push(left[Math.floor(Math.random()*left.length)]);revealed=false;drawAnim()});
+$("areveal").addEventListener("click",()=>{revealed=!revealed;drawAnim()});
+$("aundo").addEventListener("click",()=>{A.order.pop();revealed=false;drawAnim()});
+$("ashow").addEventListener("change",e=>{A.show=e.target.checked;drawAnim()});
+confirmBtn($("areset"),"Recommencer une partie",()=>{A.order=[];revealed=false;$("adraw").textContent="Tirer une définition";$("vres").textContent="";$("vgrid").innerHTML="";drawAnim()});
+$("alink").value=A.link||"";
+$("aqr").addEventListener("click",()=>{const v=$("alink").value.trim(),q=$("qr");q.innerHTML="";
+  if(!/^https?:\/\//.test(v)){q.textContent="Collez d'abord un lien commençant par https://";return}
+  A.link=v;st.set("a",A);
+  if(window.QRCode){new QRCode(q,{text:v,width:240,height:240,correctLevel:QRCode.CorrectLevel.M})}
+  else q.textContent="Le QR code n'a pas pu se charger. Affichez le lien à l'écran : "+v});
+$("vgo").addEventListener("click",()=>{const n=parseInt($("vnum").value,10);
+  if(!(n>=1000&&n<=9999)){$("vres").textContent="Numéro attendu entre 1000 et 9999.";$("vgrid").innerHTML="";return}
+  const cells=cardOf(n),d=new Set(A.order),ok=i=>cells[i]<0||d.has(cells[i]),k=countLines(ok),hits=cells.filter(w=>w>=0&&d.has(w)).length;
+  $("vres").textContent=k?`✔ Grille n° ${n} : ${k} ligne${k>1?"s":""} complète${k>1?"s":""} (${hits} mots tirés sur ${K}).`:`✘ Grille n° ${n} : aucune ligne complète avec les mots tirés (${hits} sur ${K}).`;
+  $("vres").style.color=k?"var(--blue)":"var(--hot)";
+  $("vgrid").style.gridTemplateColumns=cols;
+  $("vgrid").innerHTML=cells.map(w=>w<0?`<div class="f">Libre</div>`:`<div class="${d.has(w)?"d":""}">${esc(W[w][0])}</div>`).join("")});
+$("vnum").addEventListener("keydown",e=>{if(e.key==="Enter")$("vgo").click()});
+
+/* ---------- vues ---------- */
+function route(){const anim=location.hash==="#animateur";
+  $("joueur").classList.toggle("hide",anim);$("animateur").classList.toggle("hide",!anim);
+  $("switch").textContent=anim?"Vue joueur":"Espace animateur";$("switch").href=anim?"#joueur":"#animateur";
+  anim?drawAnim():drawPlayer()}
+addEventListener("hashchange",route);route();
+}
+</script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+</body>
+</html>

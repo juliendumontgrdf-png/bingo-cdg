@@ -1,0 +1,412 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bingo changement de gaz</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;900&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: joyeux mais pro, un jeu d'équipe entre collègues du changement de gaz
+   IDEA: un carton de bingo imprimé, avec la flamme bleue du brûleur bien réglé
+   PICTURE: la grille elle-même côté joueur ; la définition en très grand côté animateur
+   COLOUR and TYPE: bleu nuit du réseau, bleu flamme, accent orange flamme ; Archivo + Inter
+   LAYOUT: joueur = une colonne mobile ; animateur = définition à gauche, outils à droite */
+:root{color-scheme:light dark;
+--bg:light-dark(#eef4fa,#0a1626);--ink:light-dark(#0b2340,#e8f0f8);--card:light-dark(#fff,#112540);
+--line:light-dark(#c9d8e8,#24405f);--blue:light-dark(#1559c9,#5d9bff);--deep:light-dark(#0b2a4a,#061120);
+--hot:#ff7a1a;--hotsoft:light-dark(#ffe6d2,#4a2a12);--mute:light-dark(#4d6683,#9fb4cb)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,.big{font-family:Archivo,Inter,sans-serif}
+button,input{font:inherit;font-size:16px}
+button{min-height:44px;border-radius:12px;border:2px solid var(--blue);background:var(--card);color:var(--blue);font-weight:600;padding:8px 16px;cursor:pointer}
+button.main{background:var(--hot);border-color:var(--hot);color:#2a1200}
+button.warn{border-color:var(--hot);color:var(--hot)}
+button:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid var(--hot);outline-offset:2px}
+input{min-height:44px;border:2px solid var(--line);border-radius:12px;padding:8px 12px;background:var(--card);color:var(--ink);width:100%}
+.top{background:var(--deep);color:#fff;padding:14px max(5vw,16px);display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.top h1{margin:0;font-size:22px;font-weight:900;letter-spacing:.01em;flex:1}
+.flame{width:30px;height:38px;flex:none}
+.top a{color:#bcd6ff;font-size:14px}
+.hide{display:none!important}
+.small{font-size:13px;color:var(--mute)}
+/* joueur */
+#joueur{max-width:620px;margin:0 auto;padding:16px max(3vw,10px) 40px}
+.meta{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin:4px 4px 12px;flex-wrap:wrap}
+.num{font-family:Archivo,sans-serif;font-weight:900;font-size:28px;color:var(--blue)}
+.carton{background:var(--card);border:3px solid var(--deep);border-radius:18px;padding:8px;box-shadow:0 10px 0 -4px var(--line)}
+.head{display:grid;gap:6px;margin-bottom:6px}
+.head span{text-align:center;font:900 clamp(20px,6vw,30px)/1 Archivo,sans-serif;color:var(--hot)}
+.grid{display:grid;gap:6px}
+.cell{aspect-ratio:1;border:2px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);
+ padding:4px;font:600 clamp(11px,2.9vw,15px)/1.15 Inter,sans-serif;hyphens:auto;overflow-wrap:anywhere;position:relative;min-height:0}
+.cell.on{background:var(--blue);border-color:var(--blue);color:#fff}
+.cell.on::after{content:"";position:absolute;inset:14%;border:3px solid rgba(255,255,255,.55);border-radius:50%}
+.cell.free{background:var(--hotsoft);border-color:var(--hot);color:var(--ink);cursor:default}
+.banner{margin:16px 0;padding:14px 16px;border-radius:14px;background:var(--card);border:2px solid var(--line);font-weight:600;text-align:center}
+.banner.win{background:var(--hot);border-color:var(--hot);color:#2a1200;font-size:20px;animation:pop .6s ease 2}
+@keyframes pop{50%{transform:scale(1.04)}}
+@media (prefers-reduced-motion:reduce){.banner.win{animation:none}}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+/* animateur */
+#animateur{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);gap:20px;padding:20px max(4vw,16px) 40px;max-width:1400px;margin:0 auto}
+@media(max-width:900px){#animateur{grid-template-columns:minmax(0,1fr)}}
+.stage{background:var(--deep);color:#fff;border-radius:22px;padding:clamp(20px,4vw,48px);min-height:360px;display:flex;flex-direction:column;gap:18px}
+.stage .count{font:700 18px Archivo,sans-serif;color:#9cc2ff}
+.stage .def{font:700 clamp(26px,3.6vw,52px)/1.15 Archivo,sans-serif;text-wrap:balance;flex:1}
+.stage .ans{font:900 clamp(24px,3vw,40px) Archivo,sans-serif;color:var(--hot)}
+.stage button{border-color:#fff;background:transparent;color:#fff}
+.stage button.main{background:var(--hot);border-color:var(--hot);color:#2a1200;font-size:20px;padding:12px 26px}
+.panel{background:var(--card);border:2px solid var(--line);border-radius:18px;padding:18px;margin-bottom:16px}
+.panel h2{margin:0 0 10px;font-size:20px}
+#hist{margin:0;padding-left:2.2em;display:grid;gap:8px}
+#hist li{padding-bottom:8px;border-bottom:1px solid var(--line)}
+#hist b{color:var(--blue)}
+#qr{margin-top:12px;display:flex;justify-content:center}
+#qr img,#qr canvas{background:#fff;padding:10px;border-radius:12px}
+.mini{display:grid;gap:4px;margin-top:12px}
+.mini div{aspect-ratio:1;border:1px solid var(--line);border-radius:6px;font-size:11px;line-height:1.1;padding:3px;overflow-wrap:anywhere;hyphens:auto;display:flex;align-items:center;justify-content:center;text-align:center}
+.mini .d{background:var(--blue);color:#fff;border-color:var(--blue)}
+.mini .f{background:var(--hotsoft)}
+.verdict{margin-top:10px;font-weight:700}
+.cell{hyphens:manual;overflow-wrap:normal;word-break:normal;overflow:hidden}
+.cell.hy{hyphens:auto;overflow-wrap:anywhere}
+.mini div.long{font-size:9.5px}
+.bubble{display:flex;gap:12px;align-items:flex-start;background:rgba(255,255,255,.08);border:2px solid rgba(255,255,255,.22);border-radius:16px;padding:12px 16px;font:600 clamp(17px,1.7vw,24px)/1.35 Inter,sans-serif;color:#ffe6d2}
+.bubble .mic{font-size:1.2em;line-height:1.1;flex:none}
+.bubble.flash{animation:pop .6s ease 3;border-color:var(--hot)}
+@media (prefers-reduced-motion:reduce){.bubble.flash{animation:none}}
+.gauge{display:flex;align-items:center;gap:12px;flex-wrap:wrap;font:600 15px Inter,sans-serif;color:#cfe0ff}
+.gauge .bar{flex:1;min-width:120px;height:12px;border-radius:6px;background:rgba(255,255,255,.15);overflow:hidden}
+.gauge .bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#5d9bff,var(--hot));transition:width .6s}
+.podium{display:flex;gap:10px;flex-wrap:wrap}
+.podium span{background:rgba(255,255,255,.12);border-radius:10px;padding:6px 12px;font:700 17px Archivo,sans-serif}
+#wlist{margin:0 0 12px;padding-left:1.6em;display:grid;gap:6px;font-weight:600}
+.opts{display:grid;gap:8px;margin-top:12px}
+.opts label{display:flex;align-items:center;gap:8px}
+</style>
+</head>
+<body>
+<header class="top">
+  <svg class="flame" viewBox="0 0 30 38" aria-hidden="true"><path d="M15 2C18 10 27 14 27 24a12 12 0 0 1-24 0C3 17 9 14 10 7c3 4 4 7 5 10 1-5 1-10 0-15z" fill="#3d8bff"/><path d="M15 16c2 4 6 6 6 11a6 6 0 0 1-12 0c0-4 3-6 4-9 1 2 1 3 2 4 0-2 0-4 0-6z" fill="#bfe0ff"/></svg>
+  <h1>Bingo du changement de gaz</h1>
+  <a id="switch" href="#animateur">Espace animateur</a>
+</header>
+
+<main id="joueur">
+  <div class="meta"><span>Votre grille <span class="num" id="pnum"></span></span><span class="small">Touchez le mot qui correspond à la définition lue</span></div>
+  <div class="carton"><div class="head" id="phead"></div><div class="grid" id="pgrid"></div></div>
+  <div class="banner" id="pban" role="status"></div>
+  <div class="row"><button id="pnew" class="warn">Nouvelle grille</button><span class="small">Votre grille est gardée si vous rechargez la page.</span></div>
+</main>
+
+<main id="animateur" class="hide">
+  <section>
+    <div class="stage">
+      <div class="count" id="acount"></div>
+      <div class="def" id="adef"></div>
+      <div class="ans hide" id="aans"></div>
+      <div class="bubble" id="abub" role="status"><span class="mic" aria-hidden="true">🎤</span><span id="acom"></span></div>
+      <div class="gauge hide" id="agauge"><span>🔥 Pression dans la salle</span><span class="bar"><i id="abar"></i></span><span id="agtxt"></span></div>
+      <div class="podium hide" id="apod"></div>
+      <div class="row">
+        <button class="main" id="adraw">Tirer une définition</button>
+        <button id="areveal">Afficher le mot</button>
+        <button id="anext">Autre commentaire</button>
+        <button id="aundo">Annuler le dernier tirage</button>
+      </div>
+    </div>
+    <div class="panel" style="margin-top:20px">
+      <div class="row" style="justify-content:space-between"><h2>Définitions déjà tirées</h2>
+        <label class="small"><input type="checkbox" id="ashow" style="width:auto;min-height:0"> Montrer les mots</label></div>
+      <ol id="hist" reversed></ol>
+      <p class="small" id="hempty">Aucun tirage pour l'instant.</p>
+    </div>
+  </section>
+  <aside>
+    <div class="panel">
+      <h2>Inviter les joueurs</h2>
+      <p class="small">Collez le lien de partage de cette page, puis projetez le QR code.</p>
+      <input id="alink" placeholder="https://claude.ai/…" inputmode="url">
+      <div class="row" style="margin-top:10px"><button id="aqr">Générer le QR code</button></div>
+      <div id="qr"></div>
+    </div>
+    <div class="panel">
+      <h2>Vérifier un bingo</h2>
+      <p class="small">Saisissez le numéro de grille annoncé par le joueur.</p>
+      <div class="row"><input id="vnum" inputmode="numeric" placeholder="ex. 48213" style="flex:1"><button id="vgo">Vérifier</button></div>
+      <div class="verdict" id="vres"></div>
+      <div class="row" style="margin-top:10px"><button class="main hide" id="vwin">Valider ce gagnant</button></div>
+      <div class="mini" id="vgrid"></div>
+    </div>
+    <div class="panel">
+      <h2>Gagnants <span class="small" id="wcount"></span></h2>
+      <ol id="wlist"></ol>
+      <p class="small" id="wbonus"></p>
+      <div class="row"><button id="wtie">Égalité : question bonus</button><button class="warn" id="wundo">Retirer le dernier gagnant</button></div>
+      <div class="opts">
+        <label class="small">Joueurs dans la salle <input id="aplayers" inputmode="numeric" style="width:90px"></label>
+        <label class="small"><input type="checkbox" id="acomshow" style="width:auto;min-height:0"> Afficher les commentaires à l'écran</label>
+      </div>
+    </div>
+    <div class="panel">
+      <h2>Partie</h2>
+      <p class="small" id="ainfo"></p>
+      <button class="warn" id="areset">Recommencer une partie</button>
+    </div>
+  </aside>
+</main>
+
+<script>
+{
+// Liste validée par Julien le 30/11/2026 (fichier Bingo_CDG_50_mots1)
+const W=[
+["1 million","Le nombre de PCE traités par le changement de gaz, un cap franchi en 2026"],
+["91","Le taux de satisfaction client, en %"],
+["28 491","Le nombre d'appels sortants passés par l'AGNRC depuis janvier"],
+["6","Le taux d'appels manqués de l'AGNRC en 2026, en %"],
+["92","Le taux d'accessibilité de l'AGNRC en 2026, en %"],
+["1 774","Le nombre d'enquêtes de satisfaction retournées depuis janvier"],
+["97","Le taux de demandes par mail traitées sous 48 h, en %"],
+["18","Le nombre de conseillers AGNRC (Lille + Boves)"],
+["8","Le nombre de conseillers Handicall sur le changement de gaz"],
+["195 000","Le nombre de PCE résidentiels actifs du secteur"],
+["62","Le nombre de communes du secteur Lille Est et Roubaix-Tourcoing"],
+["30","Le nombre de PCE prioritaires encore à traiter en entrée de PCO, grâce à leur identification et leur suivi"],
+["12","Le taux de réussite minimum, en %, de la campagne hebdomadaire de messages d'avis de coupure"],
+["40","Le nombre moyen de visites de la dernière chance évitées chaque semaine grâce aux messages d'avis de coupure"],
+["7 500","Le nombre de PCE en KO EE traités sur le secteur"],
+["988","Le nombre de PCE en reste à faire en entrée de PCO, contre 1 859 sur le secteur 2025"],
+["280","Le nombre de PCE en reste à faire sur le PCO, contre 877 sur le secteur 2025"],
+["PCE Brûleurs","Points de livraison prioritaires aux appareils qui ont du caractère : repérés en amont et suivis dans leur propre fichier avant le PCO"],
+["Ingénierie","Le service avec qui on a anticipé les MEGPE"],
+["Rattachement","Des incohérences GRALH / Gazbhy / PDI qui ont fait l'objet d'analyses spécifiques"],
+["Robinets rouges","Avec les robinets enterrés, au cœur des rétablissements TG suivis dans un fichier partagé"],
+["Gazbhy","L'application de traçabilité dans laquelle les PCE ont été bloqués après analyse"],
+["GREA","Le service tant apprécié pour ses requêtes aux petits oignons"],
+["APPI","Partenaire indispensable de la coordination, qui pilote les interventions TG"],
+["VDC","Le dernier passage avant la coupure, pour les clients qui ont ignoré tous les courriers (et il y en a eu)"],
+["SMS","Le moyen utilisé chaque semaine pour prévenir les clients d'une coupure : le nouveau jouet de Marianne et Achraf"],
+["BOBI","Posé dès la première vague de visites de la dernière chance sur des PCE en KO état équipement, pour conserver la détente 27 mbar en cas de dysfonctionnement"],
+["KO EE","KO qui peut se repérer dès la première prise de contact téléphonique avec le client"],
+["Debriefs","Permet la catégorisation de la panne par le professionnel du gaz"],
+["Cas spécifiques","La revue a été standardisée et développée, en lien avec les réclamations (moutons à 5 pattes)"],
+["Contrôles","Permet un accompagnement et/ou une vérification des réglages de nos PG préférés"],
+["Kits","Leur besoin a été anticipé au flux par la logistique"],
+["Pré-PCO","La période du 07/09 au 27/09 mise en place pour réduire le reste à faire : celle où l'on coupe sans scrupule"],
+["Antoine","Le seul participant en PCO qui ne reste qu'à la pause gourmande"],
+["Une Coquel","Expression partiellement française qui a du sens, ou un sens, ou les deux, ou pas"],
+["Dominica","Elle a beaucoup puni… et envoyé plus de 194 mails de rappel contractuel (notifications)"],
+["Réunions","Un chargé d'affaires en a au minimum 8 h par jour, sans compter les ateliers"],
+["33","Le nombre de PCE 300 mbar traités sur le secteur LERT"],
+["Horisis","Le diesel de l'ordonnancement"],
+["La Reine des neiges","Le personnage préféré de Nathalie"],
+["Suspension d'alimentation","Une coupure, mais il ne faut pas dire « coupure » : c'est pas très ACT FOR CLIENTS"],
+["Thierry","Des années que le projet imagine qu'il va sortir sa carte Joker pour sa retraite"]
+];
+// Questions bonus pour départager les ex aequo (hors grille)
+const BONUS=[
+["11 %","Le pourcentage de KO EE traités en plus par rapport au secteur 2025"],
+["S4","Le segment des appareils incompatibles, dont la libération a été anticipée"],
+["Ateliers","Organisés en équipe tout au long de l'année pour adapter les process. Pourtant, on fait chaque année la même chose, mais certains aiment bien chercher la petite bête"]
+];
+const N=W.length, S=N>=40?5:N>=28?4:3, FREE=S===5, MID=Math.floor(S*S/2), K=S*S-(FREE?1:0);
+const LET={5:"BINGO",4:"GAZ!",3:"GAZ"}[S];
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const KEY="bingoCDG-"+(t=>{let h=5381;for(const ch of t)h=((h*33)^ch.charCodeAt(0))>>>0;return h.toString(36)})(JSON.stringify(W))+"-";
+const st={get(k,d){try{const v=localStorage.getItem(KEY+k);return v?JSON.parse(v):d}catch(e){return d}},
+          set(k,v){try{localStorage.setItem(KEY+k,JSON.stringify(v))}catch(e){}}};
+function rng(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function cardOf(n){const r=rng(n*7919+13),idx=[...Array(N).keys()];
+  for(let i=N-1;i>0;i--){const j=Math.floor(r()*(i+1));[idx[i],idx[j]]=[idx[j],idx[i]]}
+  const out=[];let p=0;for(let i=0;i<S*S;i++)out.push(FREE&&i===MID?-1:idx[p++]);return out}
+const LINES=(()=>{const L=[];for(let i=0;i<S;i++){L.push([...Array(S)].map((_,j)=>i*S+j));L.push([...Array(S)].map((_,j)=>j*S+i))}
+  L.push([...Array(S)].map((_,j)=>j*S+j));L.push([...Array(S)].map((_,j)=>j*S+S-1-j));return L})();
+const countLines=ok=>LINES.filter(l=>l.every(ok)).length;
+function confirmBtn(btn,label,fn){let armed=false,t;btn.addEventListener("click",()=>{
+  if(armed){clearTimeout(t);armed=false;btn.textContent=label;fn();return}
+  armed=true;btn.textContent="Confirmer ?";t=setTimeout(()=>{armed=false;btn.textContent=label},3000)})}
+const cols=`repeat(${S},minmax(0,1fr))`;
+
+/* ---------- joueur ---------- */
+let me=st.get("p",null);
+const newMe=()=>({n:10000+Math.floor(Math.random()*90000),m:[]});
+if(!me||!me.n)me=newMe();
+function drawPlayer(){
+  const cells=cardOf(me.n),on=new Set(me.m);
+  $("pnum").textContent="n° "+me.n;
+  $("phead").style.gridTemplateColumns=cols;$("pgrid").style.gridTemplateColumns=cols;
+  $("phead").innerHTML=[...LET].map(c=>`<span>${c}</span>`).join("");
+  $("pgrid").innerHTML=cells.map((w,i)=>w<0?`<button class="cell free" disabled aria-label="Case libre">★<br>Libre</button>`:
+    `<button class="cell${on.has(i)?" on":""}" data-i="${i}" aria-pressed="${on.has(i)}">${esc(W[w][0])}</button>`).join("");
+  const k=countLines(i=>cells[i]<0||on.has(i)),full=on.size===K,b=$("pban");
+  b.className="banner"+(k?" win":"");
+  b.textContent=full?`CARTON PLEIN ! Levez la main : grille n° ${me.n}`:k?`BINGO ! ${k>1?k+" lignes":"Une ligne"} — levez la main et annoncez la grille n° ${me.n}`:
+    `${on.size} mot${on.size>1?"s":""} coché${on.size>1?"s":""} sur ${K}. Complétez une ligne, une colonne ou une diagonale.`;
+  fitCells();st.set("p",me)}
+/* réduit la police des mots longs pour éviter les coupures ; coupure avec tiret en dernier recours */
+function fitCells(){document.querySelectorAll("#pgrid .cell[data-i]").forEach(c=>{c.style.fontSize="";c.classList.remove("hy");
+  let fs=parseFloat(getComputedStyle(c).fontSize);const over=()=>c.scrollWidth>c.clientWidth+1||c.scrollHeight>c.clientHeight+1;
+  while(over()&&fs>9){fs-=0.5;c.style.fontSize=fs+"px"}
+  if(over()){c.classList.add("hy");c.style.fontSize=Math.max(fs,9.5)+"px"}})}
+addEventListener("resize",()=>{if(location.hash!=="#animateur")fitCells()});
+$("pgrid").addEventListener("click",e=>{const c=e.target.closest(".cell[data-i]");if(!c)return;
+  const i=+c.dataset.i,p=me.m.indexOf(i);p<0?me.m.push(i):me.m.splice(p,1);drawPlayer()});
+confirmBtn($("pnew"),"Nouvelle grille",()=>{me=newMe();drawPlayer()});
+
+/* ---------- animateur ---------- */
+let A=st.get("a",{order:[],show:false,link:""});let revealed=false;
+const WIN=3;
+if(!Array.isArray(A.wins))A.wins=[];if(!(A.bu>=0))A.bu=0;if(A.bonus===undefined)A.bonus=null;if(!(A.players>0))A.players=60;if(A.com===undefined)A.com=true;
+/* Commentaires de l'animateur. {personnes} {grilles} {joueurs} = estimation ; {g} = numéro de grille */
+const C={
+intro:["Bienvenue au seul bingo où l'on peut crier « BINGO ! » sans déclencher l'Urgence Sécurité Gaz.",
+"Grilles prêtes ? Téléphones chargés ? Pression nominale ? Alors on passe en gaz H !",
+"{N} définitions, trois gagnants et zéro tolérance pour les KO réglage.",
+"Règle d'or : une ligne, vous levez la main. Une odeur de gaz, vous sortez. Ne confondez pas les deux.",
+"Petit rappel : ce bingo ne compte pas dans votre entretien annuel. Officiellement."],
+first:["Première définition, première étincelle. Allumage en cours…",
+"C'est parti ! Comme au premier jour d'un secteur : tout le monde est motivé, personne ne sait ce qui l'attend.",
+"Définition numéro 1. Reste à faire : {r}. On a connu pire."],
+chauffe:["On monte en pression tranquillement, comme un détendeur bien réglé.",
+"La flamme est bleue, tout est sous contrôle. Pour l'instant.",
+"Celle-là, si vous ne l'avez pas, ce n'est pas grave : KO client, on reprogramme.",
+"Interdiction de regarder la grille du voisin. Sauf si elle est mieux que la vôtre.",
+"C'est calme. Trop calme. Comme un standard téléphonique un 31 décembre à 17 h 59.",
+"Pas de souffleur dans la salle, merci. Le seul souffleur autorisé ici, c'est le ventilateur de la chaudière.",
+"Le suspense est encore en gaz B : ça chauffe, mais doucement.",
+"Rien de coché pour l'instant ? Respirez. Le reste à faire, on connaît, on gère.",
+"Rappel : décocher, c'est permis. Tricher, c'est un KO comportement.",
+"Trouvée du premier coup ? Vous voilà référent sur le sujet. Sans augmentation."],
+pression:["D'après les calculs, il y a environ {personnes} à un seul mot de la ligne. Ambiance.",
+"Ça siffle dans les tuyaux : environ {grilles} à un mot de la ligne.",
+"Quelqu'un transpire au fond ? Normal : environ {joueurs} à un mot du podium.",
+"Le gaz H arrive dans les canalisations : environ {personnes} à un mot de la victoire.",
+"Si vous êtes à un mot, interdiction de sourire. Ça se voit.",
+"Ambiance PCO de sortie : tout le monde fixe son reste à faire en priant.",
+"Environ {personnes} à un mot… Qui passera le premier en gaz H ?"],
+imminent:["Statistiquement, quelqu'un a déjà une ligne. Si c'est vous, c'est le moment de crier !",
+"Ça sent le BINGO… ou une fuite. Dans les deux cas, levez la main.",
+"Si votre téléphone affiche BINGO, ce n'est pas un bug. C'est votre heure de gloire.",
+"Les statistiques sont formelles : il y a un gagnant qui s'ignore dans cette salle. Regardez vos grilles !",
+"Si personne ne se manifeste, une enquête sera ouverte. Avec un fichier Excel. Partagé.",
+"Dernier appel avant coupure ferme : les lignes complètes, c'est maintenant !"],
+reveal:["Et le mot était… Cochez si vous l'avez, souffrez en silence sinon.",
+"Ceux qui l'avaient coché avant l'affichage : bravo. Ceux qui l'ont décoché : courage.",
+"Pas sur votre grille ? Ce n'est pas un KO, c'est juste la vie.",
+"Mot validé, conforme et traçable. Un vrai CR propre.",
+"Un mot de plus, un reste à faire de moins.",
+"Roulement de tambour… voilà ! Vérifiez bien, pas de coche à l'aveugle.",
+"Vous aviez parié sur autre chose ? Vous pouvez décocher. On ne juge pas. Enfin, un peu."],
+ok:["Vérification en cours… C'est conforme ! Applaudissements, s'il vous plaît.",
+"Grille contrôlée in situ : réglage parfait, rien à redire."],
+faux:["Faux départ ! Ce BINGO est un KO : retour à la case départ.",
+"Vérification négative. Pas de panique, même les meilleurs PG ont une repasse de temps en temps.",
+"Ce n'est pas une ligne, c'est une intention de ligne. On reprend !",
+"Raté ! Cette grille est encore en gaz B. Retour à votre place.",
+"Enthousiasme validé, ligne refusée. On continue !"],
+tie:["Égalité ! Deux lignes sur la même définition : place à la question bonus. Le plus rapide l'emporte !",
+"Deux gagnants pour une place ? On départage comme des pros : question bonus !",
+"Match nul ! Comme deux PG sur le même rendez-vous. Question bonus pour trancher."],
+win:["🥇 Premier gagnant : grille n° {g} ! Flamme bleue, réglage parfait. On continue pour la deuxième place !",
+"🥈 Deuxième gagnant : grille n° {g} ! Plus qu'une place sur le podium. Qui sera le dernier à passer en gaz H ?",
+"🥉 Troisième gagnant : grille n° {g} ! Podium complet, secteur converti, reste à faire à zéro. Bravo à tous !"],
+fin:["Le podium est complet. Vous pouvez ranger vos téléphones… ou faire semblant de lire vos mails.",
+"Trois gagnants, zéro fuite, aucune réclamation. Le REX de ce bingo sera excellent."],
+undo:["Retour arrière ! Même les meilleurs outils ont un bouton annuler.","On rembobine. Personne n'a rien vu."],
+breveal:["Et la bonne réponse était… Le plus rapide monte sur le podium !","Réponse affichée. Que le plus rapide lève la main bien haut !"],
+end:["Toutes les définitions sont tirées. Si vous n'avez pas de ligne, c'est statistiquement très fort."]};
+const decks={};
+function pick(k){let d=decks[k];if(!d||!d.length){d=decks[k]=[...C[k].keys()].sort(()=>Math.random()-.5)}return C[k][d.pop()]}
+const pl=(x,w)=>{const n=Math.max(1,Math.round(x));return n+" "+w+(n>1?"s":"")};
+/* Pression : estimation sur 22 500 grilles possibles, ramenée au nombre de joueurs */
+let SAMPLE=null,PMEMO={k:"",v:null};
+function pressure(){const key=A.order.join(",")+"|"+A.players;if(PMEMO.k===key)return PMEMO.v;
+  if(!SAMPLE){SAMPLE=[];for(let g=10000;g<100000;g+=4)SAMPLE.push(cardOf(g))}
+  const d=new Set(A.order);let one=0,win=0;
+  for(const c of SAMPLE){let best=0;for(const l of LINES){let k=0;for(const i of l)if(c[i]<0||d.has(c[i]))k++;if(k>best)best=k}
+    if(best===S)win++;else if(best===S-1)one++}
+  const v={a:one/SAMPLE.length*A.players,w:win/SAMPLE.length*A.players};PMEMO={k:key,v};return v}
+function phase(){if(A.wins.length>=WIN)return"fin";if(A.order.length>=N)return"end";if(A.order.length===1)return"first";
+  const p=pressure();if(p.w-A.wins.length>=0.6)return"imminent";if(p.a>=1)return"pression";return"chauffe"}
+function say(k,g){const p=A.order.length?pressure():{a:0,w:0};
+  A.ck=k;A.c=pick(k).replace("{personnes}",pl(p.a,"personne")).replace("{grilles}",pl(p.a,"grille")).replace("{joueurs}",pl(p.a,"joueur")).replace("{g}",g||"").replace("{N}",N).replace("{r}",N-A.order.length);
+  A.flash=k==="win"}
+function drawAnim(){
+  const o=A.order,cur=o[o.length-1],bq=A.bonus!=null?BONUS[A.bonus]:null;
+  $("acount").textContent=bq?`⚡ Question bonus ${A.bonus+1} sur ${BONUS.length} — le premier qui donne la bonne réponse l'emporte`:o.length?`Définition ${o.length} sur ${N}`:`${N} définitions prêtes`;
+  $("adef").textContent=bq?bq[1]:cur===undefined?"Appuyez sur « Tirer une définition » pour commencer.":W[cur][1];
+  $("aans").textContent=bq?bq[0]:cur===undefined?"":W[cur][0];
+  $("aans").classList.toggle("hide",!revealed||(!bq&&cur===undefined));
+  $("wbonus").textContent=`Questions bonus restantes : ${BONUS.length-(A.bu||0)} sur ${BONUS.length}`;
+  $("areveal").textContent=revealed?"Masquer le mot":"Afficher le mot";
+  $("adraw").disabled=o.length>=N;if(o.length>=N)$("adraw").textContent="Toutes les définitions sont tirées";
+  $("hist").innerHTML=o.slice(0,-1).map((w,i)=>`<li value="${i+1}">${esc(W[w][1])}${A.show?` — <b>${esc(W[w][0])}</b>`:""}</li>`).reverse().join("");
+  $("hempty").classList.toggle("hide",o.length>1);
+  $("ashow").checked=A.show;
+  $("ainfo").textContent=`${N} mots · grilles ${S}×${S}${FREE?" avec case libre":""} · ${K} mots par grille · ${WIN} gagnants à la ligne.`;
+  if(!A.c)say("intro");
+  $("acom").textContent=A.c;$("abub").classList.toggle("hide",!A.com);
+  $("abub").classList.toggle("flash",!!A.flash);A.flash=false;
+  const showG=o.length>0&&A.wins.length<WIN;$("agauge").classList.toggle("hide",!showG);
+  if(showG){const p=pressure(),fmt=(x,w)=>x<0.5?"personne (en théorie)":"≈ "+pl(x,w);
+    $("agtxt").textContent=`${fmt(p.a,"joueur")} à un mot · ${fmt(p.w,"joueur")} avec une ligne`;
+    $("abar").style.width=Math.min(100,(p.a+3*p.w)/Math.max(6,A.players*.15)*100)+"%"}
+  const medal=["🥇","🥈","🥉"];
+  $("apod").classList.toggle("hide",!A.wins.length);
+  $("apod").innerHTML=A.wins.map((w,i)=>`<span>${medal[i]} n° ${w.n}</span>`).join("");
+  $("wcount").textContent=`${A.wins.length} sur ${WIN}`;
+  $("wlist").innerHTML=A.wins.map((w,i)=>`<li>${medal[i]} Grille n° ${w.n} <span class="small">(définition ${w.at})</span></li>`).join("");
+  $("wundo").disabled=!A.wins.length;
+  $("aplayers").value=A.players;$("acomshow").checked=A.com;
+  st.set("a",A)}
+$("adraw").addEventListener("click",()=>{const left=[...Array(N).keys()].filter(i=>!A.order.includes(i));
+  if(!left.length)return;A.order.push(left[Math.floor(Math.random()*left.length)]);A.bonus=null;revealed=false;say(phase());drawAnim()});
+$("areveal").addEventListener("click",()=>{revealed=!revealed;if(revealed&&A.bonus!=null)say("breveal");else if(revealed&&A.order.length)say(A.wins.length>=WIN?"fin":"reveal");drawAnim()});
+$("aundo").addEventListener("click",()=>{revealed=false;if(A.bonus!=null){A.bonus=null;say(A.order.length?phase():"intro");drawAnim();return}
+  if(!A.order.length)return;A.order.pop();say("undo");drawAnim()});
+$("anext").addEventListener("click",()=>{say(A.ck||"intro");drawAnim()});
+$("acomshow").addEventListener("change",e=>{A.com=e.target.checked;drawAnim()});
+$("aplayers").addEventListener("change",e=>{const v=parseInt(e.target.value,10);if(v>0&&v<=1000)A.players=v;drawAnim()});
+$("wtie").addEventListener("click",()=>{revealed=false;say("tie");
+  if(A.bu<BONUS.length){A.bonus=A.bu++}else{A.bonus=null;A.c+=" Plus de question bonus en réserve : à vous d'en inventer une !"}drawAnim()});
+$("wundo").addEventListener("click",()=>{A.wins.pop();say(A.order.length?phase():"intro");drawAnim()});
+let lastOk=null;
+$("vwin").addEventListener("click",()=>{if(lastOk===null||A.wins.length>=WIN||A.wins.some(w=>w.n===lastOk))return;
+  A.wins.push({n:lastOk,at:A.order.length});A.c=C.win[A.wins.length-1].replace("{g}",lastOk);A.ck=A.wins.length>=WIN?"fin":phase();A.flash=true;
+  $("vwin").classList.add("hide");lastOk=null;drawAnim()});
+$("ashow").addEventListener("change",e=>{A.show=e.target.checked;drawAnim()});
+confirmBtn($("areset"),"Recommencer une partie",()=>{A.order=[];A.wins=[];A.bonus=null;A.bu=0;revealed=false;say("intro");$("vwin").classList.add("hide");$("adraw").textContent="Tirer une définition";$("vres").textContent="";$("vgrid").innerHTML="";drawAnim()});
+$("alink").value=A.link||"";
+$("aqr").addEventListener("click",()=>{const v=$("alink").value.trim(),q=$("qr");q.innerHTML="";
+  if(!/^https?:\/\//.test(v)){q.textContent="Collez d'abord un lien commençant par https://";return}
+  A.link=v;st.set("a",A);
+  if(window.QRCode){new QRCode(q,{text:v,width:240,height:240,correctLevel:QRCode.CorrectLevel.M})}
+  else q.textContent="Le QR code n'a pas pu se charger. Affichez le lien à l'écran : "+v});
+$("vgo").addEventListener("click",()=>{const n=parseInt($("vnum").value,10);
+  if(!(n>=10000&&n<=99999)){$("vres").textContent="Numéro attendu à 5 chiffres (entre 10000 et 99999).";$("vgrid").innerHTML="";$("vwin").classList.add("hide");return}
+  const cells=cardOf(n),d=new Set(A.order),ok=i=>cells[i]<0||d.has(cells[i]),k=countLines(ok),hits=cells.filter(w=>w>=0&&d.has(w)).length;
+  $("vres").textContent=k?`✔ Grille n° ${n} : ${k} ligne${k>1?"s":""} complète${k>1?"s":""} (${hits} mots tirés sur ${K}).`:`✘ Grille n° ${n} : aucune ligne complète avec les mots tirés (${hits} sur ${K}).`;
+  $("vres").style.color=k?"var(--blue)":"var(--hot)";
+  const already=A.wins.some(w=>w.n===n);lastOk=k&&!already&&A.wins.length<WIN?n:null;
+  $("vwin").classList.toggle("hide",lastOk===null);
+  if(k&&already)$("vres").textContent+=" Déjà sur le podium.";
+  if(!already)say(k?"ok":"faux");drawAnim();
+  $("vgrid").style.gridTemplateColumns=cols;
+  $("vgrid").innerHTML=cells.map(w=>w<0?`<div class="f">Libre</div>`:`<div class="${d.has(w)?"d":""}${W[w][0].length>10?" long":""}">${esc(W[w][0])}</div>`).join("")});
+$("vnum").addEventListener("keydown",e=>{if(e.key==="Enter")$("vgo").click()});
+
+/* ---------- vues ---------- */
+function route(){const anim=location.hash==="#animateur";
+  $("joueur").classList.toggle("hide",anim);$("animateur").classList.toggle("hide",!anim);
+  $("switch").textContent=anim?"Vue joueur":"Espace animateur";$("switch").href=anim?"#joueur":"#animateur";
+  anim?drawAnim():drawPlayer()}
+addEventListener("hashchange",route);route();
+}
+</script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+</body>
+</html>
